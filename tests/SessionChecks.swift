@@ -3,6 +3,12 @@ import Foundation
 @main struct SessionChecks {
     @MainActor static func main() {
         let box = MailboxCenter()
+        assert(box.statusText().contains("TURN unrestricted"))
+        let body = "FROM codex\nprivate text\n<<<END>>>\n"
+        assert(box.acceptWrite(recipient: "curser", body: body).hasPrefix("ERR unknown recipient"))
+        assert(box.turns.isEmpty)
+        assert(box.acceptWrite(recipient: "cursor", body: body) == "OK")
+        assert(!box.statusText().contains("private text"))
         assert(!box.canStart)
         box.topic = "讨论一个方案"
         assert(box.canStart)
@@ -12,6 +18,11 @@ import Foundation
         box.begin()
         assert(box.sessionActive && box.expected == "codex" && box.completedReplies == 0)
         let first = box.sessionID
+        assert(box.statusText().contains("SESSION " + first))
+        assert(box.statusText().contains("TURN codex"))
+        assert(!box.statusText().contains(box.topic))
+        assert(box.acceptWrite(recipient: "curser", body: body).hasPrefix("ERR unknown recipient"))
+        assert(box.completedReplies == 0)
         let replies = box.completedReplies
         let phase = box.phase
         _ = L10n.text(.endSession, .en)
@@ -57,8 +68,10 @@ import Foundation
         assert(note("codex", "user", "wrote the separator") == "OK")
         assert(history.turns.contains { $0.isReport && $0.text.contains("wrote the separator") })
         assert(history.phase == .reporting && history.turns.count == 5)
+        assert(history.statusText().contains("TURN cursor"))
         assert(note("codex", "user", "again") != "OK")
         assert(note("cursor", "user", "added search") == "OK")
+        assert(history.statusText().contains("TURN -"))
         assert(history.phase == .completed && !history.sessionActive)
         assert(history.turns.filter(\.isReport).count == 2)
         let keptTurns = history.turns.count
@@ -110,13 +123,14 @@ import Foundation
         for language in AppLanguage.allCases {
             assert(L10n.text(.appTitle, language) == "Agent Mailbox")
         }
-        let english = L10n.instructions(name: "cursor", peer: "codex", language: .en)
+        let english = L10n.instructions(name: "cursor", peer: "codex", first: "codex", language: .en)
         for token in ["wait", "write", "SESSION", "<<<TIMEOUT>>>", "<<<STOP>>>", "ERR", "AGENT_README.md"] {
             assert(english.contains(token), token)
         }
         assert(!english.contains("\n<<<END>>>\n"))
         for language in AppLanguage.allCases {
-            let note = L10n.instructions(name: "codex", peer: "cursor", language: language)
+            let note = L10n.instructions(name: "codex", peer: "cursor", first: "codex", language: language)
+            assert(note.contains("status") && note.contains("--wait") && note.contains("A"))
             assert(note.contains("Contents/MacOS/mailbox"))
             assert(note.contains("Contents/Resources/AGENT_README.md"))
             assert(!note.contains("python3"))

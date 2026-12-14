@@ -19,27 +19,29 @@ class ClientChecks(unittest.TestCase):
         received = []
         failures = []
         def peer():
+            replies = reply if isinstance(reply, list) else [reply]
             try:
                 server.settimeout(5)
-                conn, _ = server.accept()
-                with conn:
-                    conn.settimeout(5)
-                    data = b''
-                    while (b'<<<END>>>\n' not in data if arguments[0] == 'write' else b'\n' not in data):
-                        part = conn.recv(4096)
-                        if not part:
-                            break
-                        data += part
-                    received.append(data.decode())
-                    time.sleep(delay)
-                    if chunks:
-                        for byte in reply.encode():
-                            conn.sendall(bytes([byte]))
-                            time.sleep(0.001)
-                    else:
-                        conn.sendall(reply.encode())
-                    # Keep the socket open: terminal markers must complete the command themselves.
-                    time.sleep(0.2)
+                for index, response in enumerate(replies):
+                    conn, _ = server.accept()
+                    with conn:
+                        conn.settimeout(5)
+                        data = b''
+                        while (b'<<<END>>>\n' not in data if arguments[0] == 'write' and index == 0 else b'\n' not in data):
+                            part = conn.recv(4096)
+                            if not part:
+                                break
+                            data += part
+                        received.append(data.decode())
+                        time.sleep(delay)
+                        if chunks:
+                            for byte in response.encode():
+                                conn.sendall(bytes([byte]))
+                                time.sleep(0.001)
+                        else:
+                            conn.sendall(response.encode())
+                        # Keep the socket open: terminal markers must complete the command themselves.
+                        time.sleep(0.2)
             except Exception as error:
                 failures.append(error)
             finally:
@@ -50,7 +52,29 @@ class ClientChecks(unittest.TestCase):
         thread.join(6)
         self.assertFalse(failures, failures)
         self.assertFalse(thread.is_alive())
-        return result, received[0]
+        return result, received if isinstance(reply, list) else received[0]
+
+    def test_status(self):
+        reply = 'MODE free\nTURN unrestricted\n<<<END>>>\n'
+        result, wire = self.fixture(['status'], reply, chunks=True)
+        self.assertEqual(wire, 'STATUS\n')
+        self.assertEqual(result.stdout, reply)
+
+    def test_write_then_wait(self):
+        args = ['write', '--from', 'codex', '--to', 'cursor', '--wait']
+        for extra, suffix, reply in [
+            ([], '', 'FROM cursor\nhello\n<<<END>>>\n'),
+            (['--timeout', '1'], ' 1.0', '<<<TIMEOUT>>>\n')
+        ]:
+            result, requests = self.fixture(args + extra, ['OK\n', reply], 'hi')
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(requests, ['WRITE cursor\nFROM codex\nhi\n<<<END>>>\n', f'WAIT codex{suffix}\n'])
+            self.assertEqual(result.stdout, reply)
+            if extra:
+                self.assertIn('wait --as codex', result.stderr)
+        result, _ = self.fixture(args, 'ERR unknown recipient\n', 'hi')
+        self.assertIn('unknown recipient', result.stderr)
+        self.assertNotEqual(result.returncode, 0)
 
     def test_utf8_write_with_session(self):
         result, wire = self.fixture(['write', '--to', 'cursor', '--from', 'codex', '--session', 'session-123'], 'OK\n', '中文法师帽 🧙\n第二行\n')

@@ -38,6 +38,7 @@ final class MailboxCenter: ObservableObject {
     @Published var sessionActive = false
     @Published var pendingReports: [String] = []
     @Published var reading: [String] = []
+    private var freeReaders: Set<String> = []
     private var managed = false
     private var paused = false
     private var finished = false
@@ -65,13 +66,14 @@ final class MailboxCenter: ObservableObject {
         animation = nil
         unread = 0
         sessionID = UUID().uuidString
+        freeReaders.removeAll()
         managed = true
         sessionActive = true
         paused = false
         finished = false
         reporting = false
         pendingReports = []
-        reading = []
+        reading = reading.filter { !(waiters[$0] ?? []).isEmpty }
         sessionLanguage = language
         finishAfterReports = .stopped
         completedReplies = 0
@@ -138,7 +140,7 @@ final class MailboxCenter: ObservableObject {
 
     func instructions(for name: String, language: AppLanguage = .zhHans) -> String {
         let peer = name == agentA ? agentB : agentA
-        return L10n.instructions(name: name, peer: peer, language: language)
+        return L10n.instructions(name: name, peer: peer, first: agentA, language: language)
     }
 
     private var listener: NWListener?
@@ -238,6 +240,27 @@ final class MailboxCenter: ObservableObject {
         }
     }
 
+    private var participants: Set<String> {
+        freeReaders.union([agentA, agentB]).subtracting([""])
+    }
+
+    func statusText() -> String {
+        let next = reporting ? pendingReports.joined(separator: ",") : (finished ? "-" : expected)
+        let names = participants.sorted()
+        let waiting = names.filter { !(waiters[$0] ?? []).isEmpty }
+        return """
+        MODE \(managed ? "managed" : "free")
+        SESSION \(managed ? sessionID : "-")
+        PHASE \(phase)
+        A \(agentA)
+        B \(agentB)
+        PARTICIPANTS \(names.joined(separator: ","))
+        TURN \(managed ? next : "unrestricted")
+        WAITING \(waiting.isEmpty ? "-" : waiting.joined(separator: ","))
+        \(Self.sentinel)
+        """
+    }
+
     private func handle(_ connection: NWConnection, buffer: inout Data) -> Bool {
         guard let text = String(data: buffer, encoding: .utf8), let newline = text.firstIndex(of: "\n") else {
             return false
@@ -245,6 +268,10 @@ final class MailboxCenter: ObservableObject {
         let first = String(text[..<newline]).trimmingCharacters(in: .whitespacesAndNewlines)
         let parts = first.split(separator: " ")
         guard let command = parts.first?.uppercased() else { return false }
+        if command == "STATUS", parts.count == 1 {
+            reply(connection, statusText())
+            return true
+        }
         if command == "PING" {
             reply(connection, "PONG")
             return true
@@ -258,6 +285,7 @@ final class MailboxCenter: ObservableObject {
             if managed && (finished || ![agentA, agentB].contains(name)) {
                 reply(connection, finished ? "<<<STOP>>>" : "ERR unknown participant"); return true
             }
+            if !managed { freeReaders.insert(name) }
             wait(connection, recipient: name, timeout: timeout)
             return true
         }
@@ -267,7 +295,7 @@ final class MailboxCenter: ObservableObject {
             reply(connection, acceptWrite(recipient: String(parts[1]), body: rest))
             return true
         }
-        reply(connection, "ERR expected WRITE <name>, WAIT <name> [seconds], or PING")
+        reply(connection, "ERR expected WRITE <name>, WAIT <name> [seconds], STATUS, or PING")
         return true
     }
 
@@ -293,6 +321,9 @@ final class MailboxCenter: ObservableObject {
 
     func acceptWrite(recipient: String, body: String) -> String {
         guard let ended = completeWrite(body) else { return "ERR incomplete" }
+        guard participants.contains(recipient) || (managed && reporting && recipient == "user") else {
+            return "ERR unknown recipient \(recipient). Check mailbox status for participants."
+        }
         if managed && reporting {
             let lines = ended.wire.components(separatedBy: "\n")
             guard !finished,

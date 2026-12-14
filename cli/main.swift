@@ -11,22 +11,31 @@ struct ClientError: Error, CustomStringConvertible {
 
 struct Options {
     let command: String
+    var waitAfterWrite = false
     var values: [String: String] = [:]
 
     init(_ arguments: [String]) throws {
-        guard let first = arguments.first, ["wait", "write", "ping"].contains(first) else {
-            throw ClientError("Usage: mailbox wait --as NAME [--timeout SECONDS] [--port PORT]\n       mailbox write --to NAME --from NAME [--session ID] [--port PORT] < message.txt\n       mailbox ping [--port PORT]")
+        guard let first = arguments.first, ["wait", "write", "ping", "status"].contains(first) else {
+            throw ClientError("Usage: mailbox wait --as NAME [--timeout SECONDS] [--port PORT]\n       mailbox write --to NAME --from NAME [--session ID] [--wait [--timeout SECONDS]] [--port PORT] < message.txt\n       mailbox status [--port PORT]\n       mailbox ping [--port PORT]")
         }
         command = first
-        let allowed: Set<String> = first == "write" ? ["--to", "--from", "--session", "--port"] : first == "wait" ? ["--as", "--timeout", "--port"] : ["--port"]
+        let allowed: Set<String> = first == "write" ? ["--to", "--from", "--session", "--timeout", "--port"] : first == "wait" ? ["--as", "--timeout", "--port"] : ["--port"]
         var index = 1
         while index < arguments.count {
             let key = arguments[index]
+            if first == "write", key == "--wait", !waitAfterWrite {
+                waitAfterWrite = true
+                index += 1
+                continue
+            }
             guard allowed.contains(key), index + 1 < arguments.count, values[key] == nil else {
                 throw ClientError("Unknown, duplicate, or incomplete option: \(key)")
             }
             values[key] = arguments[index + 1]
             index += 2
+        }
+        if first == "write", values["--timeout"] != nil, !waitAfterWrite {
+            throw ClientError("--timeout on write requires --wait")
         }
         for key in first == "write" ? ["--to", "--from"] : first == "wait" ? ["--as"] : [] {
             guard let name = values[key], !name.isEmpty,
@@ -51,14 +60,15 @@ struct Options {
     var timeout: Double? {
         get throws {
             guard let value = values["--timeout"] else { return nil }
-            guard let seconds = Double(value), seconds.isFinite, seconds > 0, seconds <= 86400 else {
-                throw ClientError("Timeout must be greater than 0 and at most 86400 seconds")
+            guard let seconds = Double(value), seconds.isFinite, seconds > 0, seconds <= 3600 else {
+                throw ClientError("Timeout must be greater than 0 and at most 3600 seconds")
             }
             return seconds
         }
     }
 
     func request() throws -> String {
+        if command == "status" { return "STATUS\n" }
         if command == "ping" { return "PING\n" }
         if command == "wait" {
             let suffix = try timeout.map { " \($0)" } ?? ""
@@ -146,7 +156,8 @@ if CommandLine.arguments.count == 2 && ["--help", "-h"].contains(CommandLine.arg
     print("""
     Agent Mailbox native client (no Python required)
     mailbox wait --as NAME [--timeout SECONDS] [--port PORT]
-    mailbox write --to NAME --from NAME [--session ID] [--port PORT] < message.txt
+    mailbox write --to NAME --from NAME [--session ID] [--wait [--timeout SECONDS]] [--port PORT] < message.txt
+    mailbox status [--port PORT]
     mailbox ping [--port PORT]
     Open Agent Mailbox.app before connecting. Defaults: 127.0.0.1:9777.
     Message text comes from stdin; the client appends <<<END>>>.
@@ -156,12 +167,30 @@ if CommandLine.arguments.count == 2 && ["--help", "-h"].contains(CommandLine.arg
 
 do {
     let options = try Options(Array(CommandLine.arguments.dropFirst()))
+    let timeout = try options.timeout
+    let port = try options.port
     let request = try options.request()
-    let response = try exchange(request, port: options.port, timeout: options.command == "wait" ? options.timeout : 30)
+    let response = try exchange(request, port: port, timeout: options.command == "wait" ? timeout : 30)
     let text = String(decoding: response, as: UTF8.self)
     if text.hasPrefix("ERR ") { throw ClientError(text.trimmingCharacters(in: .newlines)) }
     if options.command == "write" {
         guard text.trimmingCharacters(in: .newlines) == "OK" else { throw ClientError("Unexpected write response: \(text)") }
+        if options.waitAfterWrite {
+            let name = options.values["--from"]!
+            let suffix = timeout.map { " \($0)" } ?? ""
+            let recovery = "Write accepted. Resume with mailbox wait --as \(name) --port \(port). Do not resend."
+            do {
+                let next = try exchange("WAIT \(name)\(suffix)\n", port: port, timeout: timeout)
+                let value = String(decoding: next, as: UTF8.self).trimmingCharacters(in: .newlines)
+                if value.hasPrefix("ERR ") { throw ClientError(value) }
+                if value == "<<<TIMEOUT>>>" {
+                    FileHandle.standardError.write(Data("\(recovery)\n".utf8))
+                }
+                FileHandle.standardOutput.write(next)
+            } catch {
+                throw ClientError("\(recovery) \(error)")
+            }
+        }
     } else {
         FileHandle.standardOutput.write(response)
     }

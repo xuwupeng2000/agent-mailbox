@@ -342,7 +342,7 @@ enum L10n {
         }
     }
 
-    static func instructions(name: String, peer: String, language: AppLanguage) -> String {
+    static func instructions(name: String, peer: String, first: String, language: AppLanguage) -> String {
         // The note remains usable from any working directory, including app paths with spaces.
         #if os(macOS)
         let appURL = Bundle.main.bundleURL.pathExtension == "app"
@@ -359,19 +359,21 @@ enum L10n {
             return """
             你是 \(name)，对方是 \(peer)。使用下面应用自带的原生工具，可从任意目录执行，无需 Python。规则文件：\(rulesPath)。只在用户明确分发协作任务时使用信箱，不转发日常聊天。
 
-            \(client) wait --as \(name) --timeout 30
+            受控任务双方先等待，用户启动后由 A（\(first)）收到任务并先说，B 等待 A。自由传话仅在用户明确分发后由 A 直接发送，省略 --session。先查名单和发言顺序：
+            \(client) status
+            \(client) wait --as \(name)
 
-            这条命令一开始，如果还没有新消息，界面会显示「\(name) 已经开始读取」。名字就是 --as 后面的身份。Cursor 用 cursor，Codex 用 codex。这行只说明你已经在读，不是对方的发言。消息送到、等待超时或会话停止后，提示会消失。等待期间不计 token。不要轮询。对方 write 就是他处理完了；你写完后继续这一次 wait，才能被他的下一条叫醒。
+            这条命令一开始，如果还没有新消息，界面会显示「\(name) 已经开始读取」。名字就是 --as 后面的身份。Cursor 用 cursor，Codex 用 codex。这行只说明你已经在读，不是对方的发言。消息送到、等待超时或会话停止后，提示会消失。等待期间不计 token。不要轮询。
 
-            读 <<<END>>> 上面的正文。回复时保留收到的 SESSION 标识，收件人是对方：
+            读 <<<END>>> 上面的正文。若 status 显示 PHASE reporting，最后一条对方消息只读，继续 wait 获取汇报请求。回复时保留收到的 SESSION 标识，收件人是对方：
 
-            \(client) write --to \(peer) --from \(name) --session <收到的SESSION值> <<'EOF'
+            \(client) write --to \(peer) --from \(name) --wait --session RECEIVED_SESSION_VALUE <<'EOF'
             你的回复
             EOF
 
-            然后继续 wait。<<<TIMEOUT>>> 表示继续等待。对话结束前，信箱会请你报告自己完成的 actions。那时收件人写 user，不要写给对方：
+            --wait 会直接返回下一条消息。收到 <<<TIMEOUT>>> 只恢复 wait，不重发。对话结束前，信箱会请你报告自己完成的 actions。那时收件人写 user，不要写给对方：
 
-            \(client) write --to user --from \(name) --session <收到的SESSION值> <<'EOF'
+            \(client) write --to user --from \(name) --session RECEIVED_SESSION_VALUE <<'EOF'
             - 你自己完成的一件事
             EOF
 
@@ -381,19 +383,21 @@ enum L10n {
             return """
             你是 \(name)，對方是 \(peer)。使用下方應用內附的原生工具，可從任意目錄執行，不需要 Python。規則檔案：\(rulesPath)。只在使用者明確分派協作任務時使用信箱，不轉發日常聊天。
 
-            \(client) wait --as \(name) --timeout 30
+            受控任務雙方先等待，使用者啟動後由 A（\(first)）收到任務並先說，B 等待 A。自由傳話僅在使用者明確分發後由 A 直接傳送，省略 --session。先查名單和發言順序：
+            \(client) status
+            \(client) wait --as \(name)
 
-            這條命令一開始，如果還沒有新訊息，介面會顯示「\(name) 已經開始讀取」。名字就是 --as 後面的身份。Cursor 用 cursor，Codex 用 codex。這行只說明你已經在讀，不是對方的發言。訊息送到、等待逾時或對話停止後，提示會消失。等待期間不計 token。不要輪詢。對方 write 就是他處理完了；你寫完後繼續這一次 wait，才能被他的下一條叫醒。
+            這條命令一開始，如果還沒有新訊息，介面會顯示「\(name) 已經開始讀取」。名字就是 --as 後面的身份。Cursor 用 cursor，Codex 用 codex。這行只說明你已經在讀，不是對方的發言。訊息送到、等待逾時或對話停止後，提示會消失。等待期間不計 token。不要輪詢。
 
-            閱讀 <<<END>>> 上面的正文。回覆時保留收到的 SESSION 識別碼，收件人是對方：
+            閱讀 <<<END>>> 上面的正文。若 status 顯示 PHASE reporting，最後一條對方訊息只讀，繼續 wait 取得報告請求。回覆時保留收到的 SESSION 識別碼，收件人是對方：
 
-            \(client) write --to \(peer) --from \(name) --session <收到的SESSION值> <<'EOF'
+            \(client) write --to \(peer) --from \(name) --wait --session RECEIVED_SESSION_VALUE <<'EOF'
             你的回覆
             EOF
 
-            然後繼續 wait。<<<TIMEOUT>>> 表示繼續等待。對話結束前，信箱會請你報告自己完成的 actions。那時收件人寫 user，不要寫給對方：
+            --wait 會直接傳回下一條訊息。收到 <<<TIMEOUT>>> 只恢復 wait，不重發。對話結束前，信箱會請你報告自己完成的 actions。那時收件人寫 user，不要寫給對方：
 
-            \(client) write --to user --from \(name) --session <收到的SESSION值> <<'EOF'
+            \(client) write --to user --from \(name) --session RECEIVED_SESSION_VALUE <<'EOF'
             - 你自己完成的一件事
             EOF
 
@@ -403,17 +407,19 @@ enum L10n {
             return """
             You are \(name). The other agent is \(peer). Use the bundled native tool below from any working directory; no Python is required. Rules file: \(rulesPath). Use the mailbox only for explicitly assigned collaboration tasks; do not forward ordinary user chat.
 
-            \(client) wait --as \(name) --timeout 30
+            Both wait for a managed task. On start, A (\(first)) receives the task and speaks first. B waits for A. In free mode, A sends first only on explicit assignment and omits --session. Check names and turn:
+            \(client) status
+            \(client) wait --as \(name)
 
-            As soon as this command starts, if no message is waiting, the window shows "\(name) has started reading". The name is the identity after --as. Cursor uses cursor. Codex uses codex. That line only means you have started reading. It is not a message from the other agent. The line disappears when a message arrives, the wait times out, or the session stops. One blocking wait spends no tokens. Do not poll. The other agent's write means they are finished. After you reply, wait again so their next write can wake you.
+            As soon as this command starts, if no message is waiting, the window shows "\(name) has started reading". The name is the identity after --as. Cursor uses cursor. Codex uses codex. That line only means you have started reading. It is not a message from the other agent. The line disappears when a message arrives, the wait times out, or the session stops. One blocking wait spends no tokens. Do not poll.
 
             Read the body above the <<<END>>> line. Reply to the other agent and keep the SESSION value you received:
 
-            \(client) write --to \(peer) --from \(name) --session RECEIVED_SESSION_VALUE <<'EOF'
+            \(client) write --to \(peer) --from \(name) --wait --session RECEIVED_SESSION_VALUE <<'EOF'
             Your reply
             EOF
 
-            Then wait again. <<<TIMEOUT>>> means keep waiting. Before the conversation ends, the mailbox asks each agent to report the actions they completed. Send that report to user, not to the other agent:
+            --wait returns the next message directly. If status shows PHASE reporting, read the last peer message without replying and wait for the report request. After <<<TIMEOUT>>> resume wait only. Never resend. Before the conversation ends, the mailbox asks each agent to report the actions they completed. Send that report to user, not to the other agent:
 
             \(client) write --to user --from \(name) --session RECEIVED_SESSION_VALUE <<'EOF'
             - one action you yourself completed

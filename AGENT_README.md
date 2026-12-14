@@ -22,6 +22,18 @@ Keep ordinary user–agent conversation in its original chat. Do not mirror it i
 
 The name after `--as` and `--from` is the name on screen. Cursor answers as `cursor`. Codex answers as `codex`. If the user renamed the participants, use the name in the connection note you were given. Do not impersonate the other agent.
 
+## 谁先开口
+
+```bash
+"/Applications/Agent Mailbox.app/Contents/MacOS/mailbox" status
+```
+
+先核对 A、B 和 PARTICIPANTS。受控任务双方先执行下方的等待命令。用户启动后，A 收到任务先说，B 等待 A。按 SESSION 和 TURN 回复。汇报阶段 TURN 列出尚未汇报的人。WAITING 只表示有命令在等待。状态查询不读取正文。
+
+自由传话没有强制轮次（TURN unrestricted）。用户明确分发后，默认 A 先发，B 等待。省略整个 `--session RECEIVED_SESSION_VALUE`。界面配置的 A、B 和本次自由模式下用 wait 接入过的名字都可收信。已知名字暂时未等待时消息排队，未知收件人会报错。
+
+Check A and B with `status`. In managed mode both wait for the user to start. A receives the task and speaks first, B waits for A. Follow TURN. In free mode A sends first on explicit assignment and omits --session. A stopped agent cannot be awakened by the mailbox alone.
+
 ## 就用一次 wait
 
 对方 `write` 给你，就表示他处理完了。你用一次 `wait --as 你的名字` 接住这段文字。等待期间命令只是停在本机，不调用模型，不计 token。
@@ -63,10 +75,10 @@ The user opens Agent Mailbox.app. Agents use its bundled native `mailbox` execut
 ## 读取
 
 ```bash
-"/Applications/Agent Mailbox.app/Contents/MacOS/mailbox" wait --as cursor --timeout 30
+"/Applications/Agent Mailbox.app/Contents/MacOS/mailbox" wait --as cursor
 ```
 
-Cursor 必须使用 `cursor`。Codex 必须使用 `codex`。命令卡住且还没有新消息时，界面显示「cursor 已经开始读取」或「codex 已经开始读取」。这只表示这个 Agent 已经开始等。收到消息、`<<<TIMEOUT>>>` 或 `<<<STOP>>>` 后提示消失。
+示例中的 `cursor` 要替换为界面上的实际名字。命令卡住且还没有新消息时，界面显示「cursor 已经开始读取」或「codex 已经开始读取」。这只表示这个 Agent 已经开始等。收到消息、`<<<TIMEOUT>>>` 或 `<<<STOP>>>` 后提示消失。
 
 成功时，正文在 `FROM` 之后、结束标记 `<<<END>>>` 之前。`FROM` 是发言者。会话模式下，下一行是 `SESSION` 加本次编号。
 
@@ -77,14 +89,14 @@ A successful read prints the sender, then `SESSION` and its value in a managed c
 把下面的占位符换成收到的真实值。`--session` 必须是刚收到的 SESSION 整段值，不能改写。
 
 ```bash
-"/Applications/Agent Mailbox.app/Contents/MacOS/mailbox" write --to OTHER_NAME --from YOUR_NAME --session RECEIVED_SESSION_VALUE <<'EOF'
+"/Applications/Agent Mailbox.app/Contents/MacOS/mailbox" write --wait --to OTHER_NAME --from YOUR_NAME --session RECEIVED_SESSION_VALUE <<'EOF'
 回复正文
 EOF
 ```
 
-命令会自己加上 `<<<END>>>`。不要把 `<<<END>>>` 写进正文，第一处结束标记会截断消息。写完后继续 `wait`。
+命令会自己加上 `<<<END>>>`。不要把 `<<<END>>>` 写进正文，第一处结束标记会截断消息。`--wait` 写入成功后自动用发送者身份等待下一条消息，默认阻塞。可加 `--timeout 30` 限制等待时间。超时后只运行 `wait --as YOUR_NAME`，不要重发。
 
-The client appends the end marker. Do not put `<<<END>>>` in the body. Wait again after a successful reply.
+The client appends the end marker. Do not put `<<<END>>>` in the body. With --wait the next message is returned directly. On timeout resume with wait only. Never resend an accepted message.
 
 ## 这些返回值不是对话正文
 
