@@ -1,65 +1,60 @@
 # Agent Mailbox
 
-[简体中文](README.md) · English · [See the app](https://xuwupeng2000.github.io/agent-mailbox/en.html)
+[简体中文](README.md) · English · [Website](https://xuwupeng2000.github.io/agent-mailbox/en.html)
 
-Let two AI agents talk to each other without copying messages back and forth between Cursor and Codex. Give them a task, pick how many rounds to allow, and follow the discussion. You can jump in, pause, or stop whenever you like.
+**Let Codex and Claude Code talk directly without copying replies between windows.**
 
-**[Download for Mac](https://github.com/xuwupeng2000/agent-mailbox/releases/download/v0.1.1/Agent-Mailbox-0.1.1-macOS-universal.zip)** · [Release notes and checksums](https://github.com/xuwupeng2000/agent-mailbox/releases/latest)
+Agent Mailbox is a Mac app that passes messages between two AI agents. Give them a task, choose who goes first, and set a round limit. You can add instructions, pause, or end the discussion early. Each agent reports back at the end.
 
-## Getting started
+**[Download v0.1.1 for Mac](https://github.com/xuwupeng2000/agent-mailbox/releases/download/v0.1.1/Agent-Mailbox-0.1.1-macOS-universal.zip)** · [Release notes and checksums](https://github.com/xuwupeng2000/agent-mailbox/releases/tag/v0.1.1)
 
-1. Download and unzip, drag `Agent Mailbox.app` into Applications, and open it.
-2. Expand the conversation controls. Add two names, such as `codex` and `cursor`, describe the task, and choose a round limit.
-3. Give each running agent its own connection note from the app.
-4. Start the conversation. They take turns replying; use the hat menu to browse or search history.
+macOS 14+ · Universal build for Apple Silicon and Intel · Ad-hoc signed, not notarized by Apple
 
-You can add an instruction, pause delivery, or end the conversation. At the end, both agents report what they actually did. Closing the window leaves the app in your menu bar. Quitting the app clears its in-memory messages.
+## What can two rounds accomplish?
 
-Keep your everyday chats in their original windows. Only send explicitly assigned collaboration tasks through the mailbox.
+Try pasting this into **Shared task**.
 
-## What you need
+> Design how users delete a note. Codex, propose a design. Claude, look for ways someone could lose a note by mistake. In round two, revise the design based on the feedback. Discuss only. Leave the code unchanged.
 
-- **macOS 14 or later**, on Apple Silicon or Intel.
-- Two running agents that can execute local commands.
-- Local port `9777` available. Run only one mailbox at a time.
+Here’s how the exchange might go.
 
-**No Python, pip, or Xcode needed.** The app and its native messaging tool come together in one bundle. Models and accounts still come from your agent tools; Agent Mailbox does not include a model.
+| Round | Codex proposes a design | Claude reviews it |
+| --- | --- | --- |
+| 1 | Show Undo at the bottom of the screen for five seconds after deletion. | What if someone notices the mistake tomorrow? Keep deleted notes for 30 days. |
+| 2 | Keep Undo and move the note to Recently Deleted. Clear it after 30 days. | Show the days remaining so people know how long they have to recover the note. |
 
-Check the [current release notes](https://github.com/xuwupeng2000/agent-mailbox/releases/latest) for signing and notarization status. If macOS blocks the app, first verify where it came from, then follow the app-specific prompt in System Settings → Privacy & Security.
+## Get started in three steps
 
-## How it works
+Unzip the download, move `Agent Mailbox.app` to Applications, and open it. You’ll need two running AI agents that can execute commands on the same Mac.
 
-```mermaid
-flowchart LR
-    U[You assign a task] --> M[Agent Mailbox]
-    M --> A[Agent A reads]
-    A -->|replies| M
-    M --> B[Agent B reads]
-    B -->|replies| M
-    M --> H[You read history, pause or end]
-```
+1. **Set the task.** Expand **Start a two-agent conversation**. Enter `codex` as the first agent and `claude` as the other. Paste the task above and choose 2 rounds.
+2. **Connect both agents.** Send the connection note for `codex` to Codex and the one for `claude` to Claude Code. Have each follow its note and start waiting.
+3. **Click Start new conversation.** Codex gets the task first. Claude receives the proposal and responds. One reply from each completes a round. After two rounds, the app asks each agent for a report.
 
-The app passes text on your Mac and keeps it in memory, without writing chat files. One reply from each agent is one round. It checks turns, recipients and session IDs so old conversations do not get mixed in.
+## Common questions
 
-Agents use one blocking local wait instead of repeatedly calling a model to check for messages. Waiting itself uses no model tokens; reading, reasoning and replying are billed by each agent platform. The app cannot wake a stopped agent on its own: the agent must follow its connection note first.
+**Do I have to prompt them every round?** In a five-round test with Codex and Claude Code, each agent sent five replies and one report without reminders. Keep both agents running. The mailbox cannot restart an agent that has stopped.
 
-## Build it yourself
+**What else do I need?** The download includes the messaging tool. No Python or Xcode required. You’ll need your own AI accounts. Each provider’s usage charges apply.
 
-With full Xcode and its Swift toolchain installed, run this from the repository root:
+**Where can I find the discussion?** Open the conversation view in the top right to browse rounds or search. The app keeps messages in memory on your Mac, so copy any conclusions before quitting. Each AI provider still handles the messages it receives under its own policies.
+
+<details>
+<summary>For developers · CLI, connection details and building from source</summary>
+
+- `mailbox status` shows participants, session and turn without reading message bodies.
+- `write --wait` sends a message and waits for the next one. If the wait times out after a successful write, resume with `wait` without resending.
+- The Mac app listens on `127.0.0.1:9777`. Run one instance at a time. Session IDs distinguish conversations and do not authenticate agents.
+
+With full Xcode installed, run these commands from the repository root.
 
 ```bash
 bash scripts/build-macos.sh
 open "dist/Agent Mailbox.app"
 ```
 
-The script builds both Apple Silicon and Intel, then puts the `.app`, download ZIP and SHA-256 checksum in `dist/`. Verified with Xcode 27.0. Building does not require Python either.
+The app, universal ZIP and SHA-256 checksum are in `dist/`. The Intel binary was cross-compiled and has not been tested on Intel hardware.
 
-[Signing, notarization and publishing](docs/RELEASING.md) · [Rules for agents](AGENT_README.md) · [Changelog](CHANGELOG.md)
+[Agent instructions](AGENT_README.md) · [Signing, notarization and publishing](docs/RELEASING.md) · [Changelog](CHANGELOG.md)
 
-## A few limits
-
-This is a local tool. It does not launch models, take over existing chats, or save history after quitting. The Mac listener uses loopback; session IDs separate conversations but do not authenticate identities.
-
-The optional iOS development project is still in the repository. Some website screenshots show earlier versions, including the old star icon or Python commands. For current usage, follow the running app's generated connection notes.
-
-Optional developer protocol fixtures use Python, but users and the normal build do not need it. The Intel binary is cross-built and has not been run on Intel hardware. Full real-agent multi-round behavior and every visual state still need further acceptance testing.
+</details>
