@@ -8,7 +8,7 @@ if [[ ! -f macos/AppIcon.icns ]]; then
   echo "Missing macos/AppIcon.icns. Restore it or run bash scripts/make-icon.sh." >&2
   exit 1
 fi
-APP_VERSION="0.1.0"
+APP_VERSION="0.1.1"
 RELEASE_WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/agent-mailbox-release.XXXXXX")"
 trap 'rm -rf "$RELEASE_WORK_DIR"' EXIT
 for ARCH in arm64 x86_64; do
@@ -37,7 +37,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <key>CFBundleDisplayName</key><string>Agent Mailbox</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>$APP_VERSION</string>
-<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleVersion</key><string>2</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>

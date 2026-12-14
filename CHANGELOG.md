@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 — 2026-12-14
+
+- Check participants, session and turn with `mailbox status`. Unknown recipients now return an error.
+- Send and wait with `write --wait`. After a timeout, resume waiting without resending.
+- Clarified who starts and removed the next speaker from completed and stopped sessions.
+
 ## 0.1.0 — 2026-10-26
 
 - Native Swift Mac app with a bundled native messaging client; no Python runtime needed.

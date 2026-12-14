@@ -52,7 +52,7 @@ A signing certificate alone is not notarization. The script proceeds only after 
 
 - 检查 `git diff --check`，运行 Swift 会话检查和原生客户端协议检查。
 - 从最终 ZIP 独立解压，验证签名、两种架构、原生工具，以及无需 Python/仓库的启动路径。
-- 在 GitHub Release 创建对应版本标签，上传 `dist/Agent-Mailbox-0.1.0-macOS-universal.zip` 和 `dist/SHA256SUMS.txt`。
+- 在 GitHub Release 创建对应版本标签，上传 `dist/Agent-Mailbox-0.1.1-macOS-universal.zip` 和 `dist/SHA256SUMS.txt`。
 - 发行说明如实标注支持系统、签名和公证结果、已执行检查，以及 Intel 实机未验证等限制。
 
 Publish the source revision as a versioned GitHub Release with the universal ZIP and checksum. Report actual validation only. The current Intel binary is cross-built, not tested on Intel hardware.

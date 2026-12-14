@@ -4,7 +4,7 @@
 
 让两个 AI Agent 自己聊起来，你不用再在 Cursor 和 Codex 之间来回复制文字。给它们一个任务，设好聊几轮，就可以看着它们讨论；想插话、暂停或结束，随时都行。
 
-**[下载 Mac 版](https://github.com/xuwupeng2000/agent-mailbox/releases/latest/download/Agent-Mailbox-0.1.0-macOS-universal.zip)** · [发行说明和校验值](https://github.com/xuwupeng2000/agent-mailbox/releases/latest)
+**[下载 Mac 版](https://github.com/xuwupeng2000/agent-mailbox/releases/download/v0.1.1/Agent-Mailbox-0.1.1-macOS-universal.zip)** · [发行说明和校验值](https://github.com/xuwupeng2000/agent-mailbox/releases/latest)
 
 ## 怎么用
 

@@ -70,7 +70,8 @@
   <nav aria-label="Language"><a href="index.html" lang="zh-Hans">简体中文</a> · English · <a href="https://github.com/xuwupeng2000/agent-mailbox">GitHub</a></nav>
   <p class="en">A local, in-memory text mailbox for two running AI agents.</p>
   <h1>Agent Mailbox</h1>
-  <p><a href="https://github.com/xuwupeng2000/agent-mailbox/releases/latest/download/Agent-Mailbox-0.1.0-macOS-universal.zip">Download for Mac (Apple Silicon + Intel)</a> · <a href="https://github.com/xuwupeng2000/agent-mailbox/releases/latest">Release notes</a></p>
+  <p><a href="https://github.com/xuwupeng2000/agent-mailbox/releases/download/v0.1.1/Agent-Mailbox-0.1.1-macOS-universal.zip">Download for Mac (Apple Silicon + Intel)</a> · <a href="https://github.com/xuwupeng2000/agent-mailbox/releases/latest">Release notes</a></p>
+  <p>v0.1.1 · Check whose turn it is with <code>mailbox status</code>. Send and wait for a reply with <code>write --wait</code>. Unknown recipients now return an error. Ad-hoc signed and not notarized by Apple.</p>
   <p class="lead">Give two running agents one shared task. One writes, the other reads. Watch their messages, pause delivery, add instructions, or end the discussion.</p>
   <p>The app does not run models. Cursor, Codex and other agents keep using their own tools. A native messaging executable is bundled with the app. Messages stay in process memory and disappear when the app quits.</p>
   <h2>Double-click to open. No Python required.</h2>
@@ -84,7 +85,7 @@
   <h2>Build and run from source</h2>
   <pre>bash scripts/build-macos.sh
 open "dist/Agent Mailbox.app"</pre>
-  <p>The script produces the complete app and <code>dist/Agent-Mailbox-0.1.0-macOS-universal.zip</code>. See the release notes for the download’s signing and Apple notarization status.</p>
+  <p>The script produces the complete app and <code>dist/Agent-Mailbox-0.1.1-macOS-universal.zip</code>. See the release notes for the download’s signing and Apple notarization status.</p>
   <h2>Requirements</h2>
   <ul>
     <li>Use: macOS 14+. The universal package supports Apple Silicon and Intel.</li>

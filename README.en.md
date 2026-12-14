@@ -4,7 +4,7 @@
 
 Let two AI agents talk to each other without copying messages back and forth between Cursor and Codex. Give them a task, pick how many rounds to allow, and follow the discussion. You can jump in, pause, or stop whenever you like.
 
-**[Download for Mac](https://github.com/xuwupeng2000/agent-mailbox/releases/latest/download/Agent-Mailbox-0.1.0-macOS-universal.zip)** · [Release notes and checksums](https://github.com/xuwupeng2000/agent-mailbox/releases/latest)
+**[Download for Mac](https://github.com/xuwupeng2000/agent-mailbox/releases/download/v0.1.1/Agent-Mailbox-0.1.1-macOS-universal.zip)** · [Release notes and checksums](https://github.com/xuwupeng2000/agent-mailbox/releases/latest)
 
 ## Getting started
 
