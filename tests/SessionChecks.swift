@@ -36,9 +36,9 @@ import Foundation
         box.togglePause()
         assert(box.phase == .running)
         box.stop()
-        assert(!box.sessionActive && box.phase == .stopped)
+        assert(!box.sessionActive && box.phase == .stopped && box.expected.isEmpty)
         box.begin()
-        assert(box.sessionID != first && box.completedReplies == 0)
+        assert(box.sessionID != first && box.completedReplies == 0 && box.expected == box.agentA)
         box.stop()
         checkRoundsReportsAndSearch()
         checkCopy()
@@ -73,6 +73,9 @@ import Foundation
         assert(note("cursor", "user", "added search") == "OK")
         assert(history.statusText().contains("TURN -"))
         assert(history.phase == .completed && !history.sessionActive)
+        assert(history.expected.isEmpty)
+        assert(L10n.progress(phase: history.phase, replies: history.completedReplies,
+                             next: history.expected, language: .zhHans) == "已完成 · 已回复 4 次")
         assert(history.turns.filter(\.isReport).count == 2)
         let keptTurns = history.turns.count
         assert(ConversationSearch.matches(sender: "codex", recipient: "cursor", text: "alpha keyword", query: "KEYWORD"))
@@ -90,6 +93,7 @@ import Foundation
         ending.endSession()
         assert(!ending.sessionActive && ending.phase == .stopped && ending.sessionID == endingID && ending.turns.count == 1)
 
+        assert(ending.expected.isEmpty)
         let reader = MailboxCenter()
         reader.markReading("cursor")
         assert(reader.reading == ["cursor"])

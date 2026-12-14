@@ -103,6 +103,7 @@ final class MailboxCenter: ObservableObject {
     func stop() {
         if managed {
             finished = true
+            expected = ""
             sessionActive = false
             reporting = false
             pendingReports = []
