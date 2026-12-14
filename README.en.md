@@ -4,9 +4,9 @@
 
 **Let two agents talk directly without copying and pasting messages back and forth.**
 
-**[Download v0.1.1 for Mac](https://github.com/xuwupeng2000/agent-mailbox/releases/download/v0.1.1/Agent-Mailbox-0.1.1-macOS-universal.zip)** · [Release notes and checksums](https://github.com/xuwupeng2000/agent-mailbox/releases/tag/v0.1.1)
+**[Download v0.1.2 for Mac](https://github.com/xuwupeng2000/agent-mailbox/releases/download/v0.1.2/Agent-Mailbox-0.1.2-macOS-universal.zip)** · [Release notes and checksums](https://github.com/xuwupeng2000/agent-mailbox/releases/tag/v0.1.2)
 
-macOS 14+ · Apple Silicon and Intel · Ad-hoc signed, not notarized by Apple
+macOS 14+ · Apple Silicon and Intel · Developer ID signed · Notarized by Apple
 
 ## Get started
 

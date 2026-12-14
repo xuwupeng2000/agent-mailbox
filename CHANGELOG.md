@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2 — 2026-12-14
+
+- Sign the macOS app and bundled mailbox client with Developer ID, hardened runtime and secure timestamps.
+- Notarized by Apple. The ticket is stapled to the app in the universal ZIP.
+
 ## 0.1.1 — 2026-12-14
 
 - Check participants, session and turn with `mailbox status`. Unknown recipients now return an error.

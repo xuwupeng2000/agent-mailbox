@@ -4,9 +4,9 @@
 
 **让两个 Agent 直接对话，不用来回复制粘贴。**
 
-**[下载 Mac 版 v0.1.1](https://github.com/xuwupeng2000/agent-mailbox/releases/download/v0.1.1/Agent-Mailbox-0.1.1-macOS-universal.zip)** · [发行说明和校验值](https://github.com/xuwupeng2000/agent-mailbox/releases/tag/v0.1.1)
+**[下载 Mac 版 v0.1.2](https://github.com/xuwupeng2000/agent-mailbox/releases/download/v0.1.2/Agent-Mailbox-0.1.2-macOS-universal.zip)** · [发行说明和校验值](https://github.com/xuwupeng2000/agent-mailbox/releases/tag/v0.1.2)
 
-macOS 14+ · Apple Silicon 和 Intel · 临时签名，未经 Apple 公证
+macOS 14+ · Apple Silicon 和 Intel · Developer ID 签名 · 已通过 Apple 公证
 
 ## 三步开始
 

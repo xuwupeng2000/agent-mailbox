@@ -8,7 +8,7 @@ if [[ ! -f macos/AppIcon.icns ]]; then
   echo "Missing macos/AppIcon.icns. Restore it or run bash scripts/make-icon.sh." >&2
   exit 1
 fi
-APP_VERSION="0.1.1"
+APP_VERSION="0.1.2"
 RELEASE_WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/agent-mailbox-release.XXXXXX")"
 trap 'rm -rf "$RELEASE_WORK_DIR"' EXIT
 for ARCH in arm64 x86_64; do
@@ -37,14 +37,20 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <key>CFBundleDisplayName</key><string>Agent Mailbox</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>$APP_VERSION</string>
-<key>CFBundleVersion</key><string>2</string>
+<key>CFBundleVersion</key><string>3</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 PLIST
 SIGNING_IDENTITY="${SIGNING_IDENTITY:--}"
 if [[ "$SIGNING_IDENTITY" != "-" ]]; then
-  if [[ "$SIGNING_IDENTITY" != "Developer ID Application:"* ]]; then
+  # A replacement certificate may have the same name as the old one.
+  if [[ "$SIGNING_IDENTITY" =~ ^[0-9A-Fa-f]{40}$ ]]; then
+    security find-identity -v -p codesigning | awk -v hash="$SIGNING_IDENTITY" '
+      toupper($2) == toupper(hash) && $3 == "\"Developer" && $4 == "ID" && $5 == "Application:" { found = 1 }
+      END { exit !found }
+    ' || { echo "No valid Developer ID Application identity matches this fingerprint." >&2; exit 1; }
+  elif [[ "$SIGNING_IDENTITY" != "Developer ID Application:"* ]]; then
     echo "Use a Developer ID Application identity for outside-App-Store distribution." >&2
     exit 1
   fi

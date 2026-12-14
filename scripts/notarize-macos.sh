@@ -7,9 +7,10 @@ if [[ -z "${DEVELOPER_DIR:-}" && -d /Applications/Xcode-27.0.0.app/Contents/Deve
 fi
 NOTARY_PROFILE="${NOTARY_PROFILE:-agent-mailbox}"
 APP="dist/Agent Mailbox.app"
-ARCHIVE="Agent-Mailbox-0.1.1-macOS-universal.zip"
+ARCHIVE="Agent-Mailbox-0.1.2-macOS-universal.zip"
 codesign --verify --deep --strict "$APP"
-if ! codesign -dvv "$APP" 2>&1 | /usr/bin/grep -q '^Authority=Developer ID Application:'; then
+SIGNATURE="$(codesign -dvv "$APP" 2>&1)"
+if ! /usr/bin/grep -q '^Authority=Developer ID Application:' <<< "$SIGNATURE"; then
   echo "First build with SIGNING_IDENTITY='Developer ID Application: ...'." >&2
   exit 1
 fi
